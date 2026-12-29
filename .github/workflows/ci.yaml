@@ -1,0 +1,50 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+jobs:
+    lint:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  coverage: none
+            - name: PHP lint
+              run: find src tests -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
+
+    tests:
+        name: Tests (PHP ${{ matrix.php }})
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                php: ['8.4', '8.5']
+        services:
+            opensearch:
+                image: opensearchproject/opensearch:2.19.1
+                ports:
+                    - 9200:9200
+                env:
+                    discovery.type: single-node
+                    DISABLE_SECURITY_PLUGIN: 'true'
+                    OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+                options: >-
+                    --health-cmd "curl -fs http://localhost:9200/_cluster/health || exit 1"
+                    --health-interval 10s --health-timeout 5s --health-retries 20
+        steps:
+            - uses: actions/checkout@v4
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: ${{ matrix.php }}
+                  coverage: none
+                  extensions: curl, intl
+            - uses: ramsey/composer-install@v3
+            - name: PHPUnit (unit and integration)
+              run: vendor/bin/phpunit
+              env:
+                  OPENSEARCH_URL: http://localhost:9200
