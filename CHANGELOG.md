@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 - Unreleased
+## 1.0.0 - 2026-12-29
 
 - First release: OpenSearch clients configured under `catlyn_open_search_client.clients`, as services `catlyn.open_search_client.<name>`; `default` is autowired as `OpenSearch\Client`.
 - Accepts the configuration of `pimcore/opensearch-client` 1.x under the new root key.
